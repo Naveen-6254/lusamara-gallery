@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lusamara Origin – Gallery</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --dusk: #2b2420; --terracotta: #c4622d; --cream: #fdf8f2; }
+
+    html, body, .slideshow-wrap {
+      width: 100%; height: 100%;
+      background: var(--dusk);
+      color: var(--cream);
+      font-family: 'Jost', sans-serif;
+      font-weight: 300;
+      overflow: hidden;
+    }
+
+    .slideshow { position: relative; width: 100%; height: 580px; overflow: hidden; }
+
+    .slide {
+      position: absolute; inset: 0; opacity: 0;
+      transition: opacity 1.1s ease; display: flex; align-items: flex-end;
+    }
+    .slide.active { opacity: 1; z-index: 1; }
+
+    .slide-bg {
+      position: absolute; inset: 0;
+      background-size: cover; background-position: center;
+      transform: scale(1.04); transition: transform 7s ease;
+    }
+    .slide.active .slide-bg { transform: scale(1); }
+
+    .slide-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(30,20,15,0.85) 0%, rgba(30,20,15,0.2) 55%, transparent 100%);
+    }
+
+    .caption {
+      position: relative; z-index: 2;
+      padding: 0 5vw 5rem; max-width: 680px;
+    }
+    .caption-tag {
+      display: inline-block; font-size: 11px; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--terracotta); margin-bottom: 0.6rem;
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.7s 0.3s ease, transform 0.7s 0.3s ease;
+    }
+    .caption-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 300; line-height: 1.1;
+      color: var(--cream); opacity: 0; transform: translateY(18px);
+      transition: opacity 0.75s 0.45s ease, transform 0.75s 0.45s ease;
+    }
+    .caption-desc {
+      font-size: 13px; color: rgba(253,248,242,0.7); margin-top: 0.7rem;
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.7s 0.6s ease, transform 0.7s 0.6s ease;
+    }
+    .slide.active .caption-tag,
+    .slide.active .caption-title,
+    .slide.active .caption-desc { opacity: 1; transform: translateY(0); }
+
+    /* Top bar */
+    .top-bar {
+      position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.4rem 5vw;
+      background: linear-gradient(to bottom, rgba(30,20,15,0.6), transparent);
+    }
+    .brand { font-family: 'Cormorant Garamond', serif; font-size: 1.35rem; font-weight: 400; letter-spacing: 0.08em; color: var(--cream); }
+    .brand span { color: var(--terracotta); font-style: italic; }
+    .top-right { display: flex; align-items: center; gap: 1.2rem; }
+    .counter { font-size: 11px; letter-spacing: 0.12em; color: rgba(253,248,242,0.55); }
+
+    /* Arrows */
+    .nav-btn {
+      position: absolute; top: 50%; transform: translateY(-50%); z-index: 10;
+      background: rgba(30,20,15,0.4); border: 1px solid rgba(253,248,242,0.2);
+      color: var(--cream); width: 44px; height: 44px; border-radius: 50%;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .nav-btn:hover { background: var(--terracotta); border-color: var(--terracotta); }
+    .nav-btn.prev-btn { left: 2vw; }
+    .nav-btn.next-btn { right: 2vw; }
+    .nav-btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* Thumbnails */
+    .thumbnails {
+      position: absolute; bottom: 0; left: 0; right: 0; z-index: 10;
+      display: flex; justify-content: center; gap: 7px;
+      padding: 0.8rem 4vw 1.2rem;
+      background: linear-gradient(to top, rgba(30,20,15,0.75), transparent);
+    }
+    .thumb {
+      width: 52px; height: 36px; border-radius: 4px;
+      background-size: cover; background-position: center;
+      border: 2px solid transparent; cursor: pointer;
+      opacity: 0.5; transition: opacity 0.3s, border-color 0.3s, transform 0.2s; flex-shrink: 0;
+    }
+    .thumb.active { border-color: var(--terracotta); opacity: 1; transform: scale(1.1); }
+    .thumb:hover:not(.active) { opacity: 0.8; }
+
+    /* Progress */
+    .progress-bar {
+      position: absolute; bottom: 0; left: 0; height: 2px;
+      background: var(--terracotta); z-index: 20; width: 0%;
+    }
+
+    /* Play btn */
+    .play-btn {
+      background: transparent; border: none; cursor: pointer;
+      color: rgba(253,248,242,0.55); transition: color 0.2s; padding: 0;
+    }
+    .play-btn:hover { color: var(--cream); }
+    .play-btn svg { width: 18px; height: 18px; display: block; }
+
+    /* Info pill */
+    .info-pill {
+      position: absolute; bottom: 80px; right: 3vw; z-index: 10;
+      background: rgba(30,20,15,0.55);
+      border: 1px solid rgba(253,248,242,0.15); border-radius: 10px;
+      padding: 0.8rem 1rem;
+    }
+    .info-pill p { font-size: 10px; color: rgba(253,248,242,0.5); letter-spacing: 0.06em; margin-bottom: 3px; }
+    .info-pill a { font-size: 11px; color: var(--terracotta); text-decoration: none; }
+    .info-pill .phone { font-size: 11px; color: rgba(253,248,242,0.7); margin-top: 5px; }
+  </style>
+</head>
+<body>
+<div class="slideshow" id="slideshow">
+
+  <div class="top-bar">
+    <div class="brand">Lusamara <span>Origin</span></div>
+    <div class="top-right">
+      <button class="play-btn" id="playBtn" aria-label="Toggle slideshow">
+        <svg id="playIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+      </button>
+      <div class="counter" id="counter">01 / 06</div>
+    </div>
+  </div>
+
+  <button class="nav-btn prev-btn" id="prevBtn" aria-label="Previous">
+    <svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+  </button>
+  <button class="nav-btn next-btn" id="nextBtn" aria-label="Next">
+    <svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"></polyline></svg>
+  </button>
+
+  <div id="slides"></div>
+  <div class="thumbnails" id="thumbStrip"></div>
+
+  <div class="info-pill">
+    <p>ARPORA, GOA</p>
+    <a href="https://lusamara.co/lusamara-origin" target="_blank">lusamara.co ↗</a>
+    <div class="phone">📞 +91 63665 52791</div>
+  </div>
+
+  <div class="progress-bar" id="progress"></div>
+</div>
+
+<script>
+const slides = [
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00010-HDR-4b72834.jpg/:/cr=t:0.13%25,l:0%25,w:99.74%25,h:99.74%25", tag: "Lusamara Origin · Arpora, Goa", title: "Where It All Began", desc: "The original Lusamara stay — comfort, warmth, and meaningful experiences since the very first day." },
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00061.jpg/:/cr=t:27.79%25,l:0%25,w:100%25,h:44.43%25", tag: "Lusamara Origin · Spaces", title: "Open & Airy", desc: "Thoughtfully designed interiors that bring the Goan outdoors in — light, breezy and inviting." },
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00026-HDR.jpg/:/", tag: "Lusamara Origin · Ambience", title: "Golden Hour", desc: "Every evening wraps the property in warm light — the kind that makes you forget the time." },
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00059-HDR.jpg/:/cr=t:27.79%25,l:0%25,w:44.41%25,h:44.41%25", tag: "Lusamara Origin · Outdoors", title: "Lush Surroundings", desc: "Heritage Exotica's tropical gardens form the perfect backdrop to your Goa escape." },
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00770.jpg/:/cr=t:0%25,l:0%25,w:100%25,h:100%25", tag: "Lusamara Origin · Details", title: "Crafted with Care", desc: "Every corner of Origin is curated to feel like home — only with a Goan soul." },
+  { bg: "https://img1.wsimg.com/isteam/ip/8bd3ac67-5a00-4655-8efd-8ce19869f94d/DSC00053-HDR.jpg/:/cr=t:0%25,l:0%25,w:100%25,h:100%25", tag: "Lusamara Origin · Stay", title: "The Lusamara Experience", desc: "Not just a destination — an experience made to stay with you long after you leave." }
+];
+
+const DURATION = 5500;
+let current = 0, playing = true, timer = null, rafId = null, progressStart = null;
+const container = document.getElementById('slides');
+const thumbStrip = document.getElementById('thumbStrip');
+const counter = document.getElementById('counter');
+const progressBar = document.getElementById('progress');
+const playIcon = document.getElementById('playIcon');
+
+slides.forEach((s, i) => {
+  const el = document.createElement('div');
+  el.className = 'slide' + (i === 0 ? ' active' : '');
+  el.innerHTML = `<div class="slide-bg" style="background-image:url('${s.bg}')"></div><div class="slide-overlay"></div><div class="caption"><div class="caption-tag">${s.tag}</div><div class="caption-title">${s.title}</div><div class="caption-desc">${s.desc}</div></div>`;
+  container.appendChild(el);
+  const t = document.createElement('div');
+  t.className = 'thumb' + (i === 0 ? ' active' : '');
+  t.style.backgroundImage = `url('${s.bg}')`;
+  t.addEventListener('click', () => goTo(i));
+  thumbStrip.appendChild(t);
+});
+
+function goTo(idx) {
+  document.querySelectorAll('.slide')[current].classList.remove('active');
+  document.querySelectorAll('.thumb')[current].classList.remove('active');
+  current = (idx + slides.length) % slides.length;
+  document.querySelectorAll('.slide')[current].classList.add('active');
+  document.querySelectorAll('.thumb')[current].classList.add('active');
+  counter.textContent = String(current+1).padStart(2,'0') + ' / ' + String(slides.length).padStart(2,'0');
+  if (playing) restartTimer();
+}
+
+function startProgress() {
+  progressStart = Date.now(); cancelAnimationFrame(rafId);
+  (function tick() {
+    if (!playing) return;
+    const pct = Math.min(((Date.now()-progressStart)/DURATION)*100,100);
+    progressBar.style.width = pct+'%';
+    if (pct < 100) rafId = requestAnimationFrame(tick);
+  })();
+}
+
+function restartTimer() {
+  clearTimeout(timer); progressBar.style.width='0%';
+  startProgress(); timer = setTimeout(()=>goTo(current+1), DURATION);
+}
+
+function togglePlay() {
+  playing = !playing;
+  if (playing) { playIcon.innerHTML='<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>'; restartTimer(); }
+  else { clearTimeout(timer); cancelAnimationFrame(rafId); playIcon.innerHTML='<polygon points="5 3 19 12 5 21 5 3"></polygon>'; }
+}
+
+document.getElementById('nextBtn').addEventListener('click', ()=>goTo(current+1));
+document.getElementById('prevBtn').addEventListener('click', ()=>goTo(current-1));
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+document.addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight') goTo(current+1);
+  if(e.key==='ArrowLeft') goTo(current-1);
+  if(e.key===' '){e.preventDefault();togglePlay();}
+});
+restartTimer();
+</script>
+</body>
+</html>
